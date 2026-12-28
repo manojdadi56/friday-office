@@ -1,0 +1,21 @@
+name: marks before Friday
+on:
+  workflow_dispatch:
+    inputs:
+      version: {type: choice, options: [worse, same, empty], description: which new version}
+permissions: {contents: read}
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: the same 40 letters, old and new
+        run: python marks/gate.py ${{ inputs.version }}
+      - name: keep the report
+        if: always()                 # also when it's red
+        uses: actions/upload-artifact@v7
+        with: {name: report, path: report.txt}
+  ship:
+    needs: gate
+    runs-on: ubuntu-latest
+    steps: [{run: echo "the new version goes live"}]
