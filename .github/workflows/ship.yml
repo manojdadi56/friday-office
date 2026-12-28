@@ -1,0 +1,40 @@
+name: ship the checker
+on:
+  workflow_dispatch:
+    inputs:
+      version: {description: "Which version?", default: "1.2", required: true}
+permissions: {contents: read, id-token: write}
+concurrency: {group: checker}
+
+jobs:
+  plug:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python plug_test.py
+
+  a-few:
+    needs: plug
+    runs-on: ubuntu-latest
+    environment: few
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/login@v3               # no password anywhere
+        with:
+          client-id: ${{ secrets.CLIENT }}
+          tenant-id: ${{ secrets.TENANT }}
+          subscription-id: ${{ secrets.SUBSCRIPTION }}
+      - run: bash canary.sh ${{ inputs.version }} r${{ github.run_number }}
+
+  everybody:
+    needs: a-few
+    runs-on: ubuntu-latest
+    environment: production                # a person presses the button
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.CLIENT }}
+          tenant-id: ${{ secrets.TENANT }}
+          subscription-id: ${{ secrets.SUBSCRIPTION }}
+      - run: bash everybody.sh checker--r${{ github.run_number }}

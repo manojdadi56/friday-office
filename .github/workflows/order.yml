@@ -1,0 +1,19 @@
+name: who first?
+on: workflow_dispatch
+permissions: {contents: read}
+jobs:
+  reader:
+    runs-on: ubuntu-latest
+    steps: [{run: echo "the reader is out"}]
+  checker:
+    needs: [reader]
+    runs-on: ubuntu-latest
+    steps: [{run: echo "the checker is out"}]
+  payer:
+    needs: [checker]
+    runs-on: ubuntu-latest
+    steps: [{run: echo "the payer is out"}]
+  writer:
+    needs: [checker]
+    runs-on: ubuntu-latest
+    steps: [{run: echo "the writer is out"}]

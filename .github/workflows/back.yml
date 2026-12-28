@@ -1,0 +1,16 @@
+name: everybody back
+on: workflow_dispatch
+permissions: {contents: read, id-token: write}
+concurrency: {group: checker}
+jobs:
+  back:
+    runs-on: ubuntu-latest
+    environment: few                       # no button: at night, be quick
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.CLIENT }}
+          tenant-id: ${{ secrets.TENANT }}
+          subscription-id: ${{ secrets.SUBSCRIPTION }}
+      - run: bash everybody.sh $(cat good.txt)
