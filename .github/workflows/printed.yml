@@ -1,0 +1,59 @@
+### .github/workflows/deploy-agents.yml
+
+name: the course, word for word
+
+on: workflow_dispatch   # only this line is ours: it starts by hand
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Build agent container
+        run: docker build -t agents:${{ github.sha }} .
+
+  evaluate:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install azure-ai-evaluation azure-ai-agents azure-identity
+
+      - name: Run regression evaluation
+        env:
+          PROJECT_ENDPOINT: ${{ secrets.PROJECT_ENDPOINT }}
+        run: |
+          python evaluation/run_regression_tests.py \
+            --agent-version ${{ github.sha }} \
+            --baseline-file evaluation/baselines/v2.3.1.json \
+            --test-suite evaluation/synthetic_test_suite.json \
+            --thresholds evaluation/regression_thresholds.json \
+            --output-report evaluation/results/regression_report_${{ github.sha }}.json
+
+      - name: Check evaluation results
+        run: |
+          python evaluation/check_regression_pass.py \
+            --results evaluation/results/regression_report_${{ github.sha }}.json
+
+      - name: Upload evaluation report
+        uses: actions/upload-artifact@v3
+        with:
+          name: regression-report
+          path: evaluation/results/regression_report_${{ github.sha }}.json
+
+  deploy:
+    needs: evaluate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to production
+        run: |
+          # Deployment only happens if evaluation passed
+          echo "Deploying agents:${{ github.sha }} to production"
